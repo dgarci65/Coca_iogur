@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fem una coca de iogurt</title>
+    <style>
+        :root {
+            --cake-yellow: #f9d423;
+            --sugar-white: #ffffff;
+            --flour-beige: #f5f5dc;
+            --oven-orange: #ff8c00;
+            --text-dark: #4a3728;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--flour-beige);
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #game-card {
+            background: white;
+            width: 90%;
+            max-width: 500px;
+            padding: 30px;
+            border-radius: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+            border: 4px solid var(--cake-yellow);
+        }
+
+        .screen { display: none; }
+        .active { display: block; }
+
+        .progress-container {
+            width: 100%;
+            height: 12px;
+            background: #eee;
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        #progress-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--oven-orange);
+            transition: width 0.3s ease;
+        }
+
+        button {
+            background-color: var(--cake-yellow);
+            color: var(--text-dark);
+            border: none;
+            padding: 15px 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 15px;
+            cursor: pointer;
+            margin: 10px 0;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+
+        button:active { transform: scale(0.98); }
+        button:hover { filter: brightness(1.05); }
+
+        .feedback {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-top: 15px;
+            min-height: 30px;
+        }
+
+        h2 { font-size: 1.4rem; margin-bottom: 20px; }
+        .success { color: #2ecc71; }
+        .error { color: #e74c3c; }
+    </style>
+</head>
+<body>
+
+<div id="game-card">
+    <div id="welcome-screen" class="screen active">
+        <h1>👨‍🍳 Fem una coca de iogurt</h1>
+        <p>Ets capaç de recordar tots els passos i ingredients de la recepta?</p>
+        <button onclick="startGame()">Comença la recepta</button>
+    </div>
+
+    <div id="quiz-screen" class="screen">
+        <div class="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+        <p id="q-count">Pregunta 1 de 20</p>
+        <h2 id="question-text">Pregunta aquí</h2>
+        <div id="options"></div>
+        <div id="feedback" class="feedback"></div>
+    </div>
+
+    <div id="result-screen" class="screen">
+        <h1>🍰 Recepta acabada!</h1>
+        <p style="font-size: 1.3rem;">Has aconseguit <span id="final-score">0</span> encerts de 20.</p>
+        <button onclick="location.reload()">Torna a cuinar</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { q: "Quants ous necessitem per fer la coca?", a: ["2 ous", "3 ous", "5 ous"], c: 1 },
+        { q: "Quina és la unitat de mesura per a la farina i el sucre?", a: ["Una balança", "El pot del iogurt", "Una tassa gran"], c: 1 },
+        { q: "Quantes mesures de farina hem de posar?", a: ["1 mesura", "2 mesures", "3 mesures"], c: 2 },
+        { q: "Quin tipus d'oli fem servir segons la recepta?", a: ["Oli d'oliva", "Oli de gira-sol", "Oli de coco"], c: 1 },
+        { q: "Com s'anomena l'estri que fem servir per coure la coca al forn?", a: ["Bol", "Motlle", "Cullerot"], c: 1 },
+        { q: "A quina temperatura hem de posar el forn?", a: ["100 °C", "180 °C", "220 °C"], c: 1 },
+        { q: "Quant de temps ha d'estar la coca al forn?", a: ["10-15 minuts", "30-40 minuts", "Una hora"], c: 1 },
+        { q: "Quin ingredient és opcional en aquesta recepta?", a: ["El llevat", "La ratlladura de llimona", "Els ous"], c: 1 },
+        { q: "Completar la frase: Cal remenar bé perquè no quedin...", a: ["Grumolls", "Bombolles", "Trossos"], c: 0 },
+        { q: "Quin és el primer pas de la recepta?", a: ["Enfornar", "Barrejar iogurt, ous i sucre", "Afegir la farina"], c: 1 },
+        { q: "Quin estri fem servir per barrejar manualment?", a: ["Batedor o cullera", "Ganivet", "Forquilla de fusta"], c: 0 },
+        { q: "Quantes mesures de sucre necessitem?", a: ["1 mesura", "2 mesures", "3 mesures"], c: 1 },
+        { q: "Què hem de fer amb el llevat?", a: ["Posar-lo al final", "Afegir-lo amb la farina", "Barrejar-lo amb el sucre"], c: 1 },
+        { q: "Com sabem que la coca ja està feta?", a: ["Quan està negra", "Quan és daurada", "Quan està líquida"], c: 1 },
+        { q: "Què hem de fer després de treure-la del forn?", a: ["Menjar-la de seguida", "Deixar-la refredar uns minuts", "Posar-la a la nevera"], c: 1 },
+        { q: "Quin ingredient fa que la coca pugi i sigui esponjosa?", a: ["El llevat", "L'oli", "El iogurt"], c: 0 },
+        { q: "Com s'anomena l'estri gran on barregem tots els ingredients?", a: ["Plat", "Bol", "Paella"], c: 1 },
+        { q: "De quin gust és el iogurt que fem servir?", a: ["Maduixa", "Natural", "Llimona"], c: 1 },
+        { q: "Quantes mesures d'oli de gira-sol posem?", a: ["1 mesura", "2 mesures", "Mig pot"], c: 0 },
+        { q: "Què hem de fer abans de treure la coca del motlle?", a: ["Tallar-la", "Esperar que es refredi", "Sucrejar-la"], c: 1 }
+    ];
+
+    let currentQ = 0;
+    let score = 0;
+
+    function startGame() {
+        showScreen('quiz-screen');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const q = questions[currentQ];
+        document.getElementById('q-count').innerText = `Pregunta ${currentQ + 1} de 20`;
+        document.getElementById('question-text').innerText = q.q;
+        document.getElementById('feedback').innerText = "";
+        
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = "";
+        
+        q.a.forEach((opt, i) => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(i);
+            optionsDiv.appendChild(btn);
+        });
+
+        document.getElementById('progress-bar').style.width = (currentQ / 20) * 100 + "%";
+    }
+
+    function checkAnswer(selected) {
+        const correct = questions[currentQ].c;
+        const feedback = document.getElementById('feedback');
+        
+        if (selected === correct) {
+            score++;
+            feedback.innerText = "✅ Molt bé!";
+            feedback.className = "feedback success";
+        } else {
+            feedback.innerText = "❌ Oh! Era: " + questions[currentQ].a[correct];
+            feedback.className = "feedback error";
+        }
+
+        setTimeout(() => {
+            currentQ++;
+            if (currentQ < questions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }, 1500);
+    }
+
+    function showResults() {
+        showScreen('result-screen');
+        document.getElementById('progress-bar').style.width = "100%";
+        document.getElementById('final-score').innerText = score;
+    }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+</script>
+
+</body>
+</html>
